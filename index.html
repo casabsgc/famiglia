@@ -146,12 +146,18 @@ details.card{margin-bottom:16px}details.card summary{cursor:pointer;font-weight:
 .sh{position:fixed;inset:0;background:rgba(30,20,10,.4);display:flex;align-items:flex-end;justify-content:center;z-index:40}
 .sh>div{width:min(460px,100%);background:var(--sheet);border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px))}
 .sh>div>.btn{display:block;width:100%;margin-bottom:8px;padding:14px}
+.e[data-a="emo"]{cursor:pointer;border-radius:.5em;padding:0 .15em}
+.egr{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.eb{border:0;background:var(--soft);border-radius:.6em;font-size:24px;width:44px;height:44px;cursor:pointer;padding:0}
+.eb:active{outline:2px solid var(--ac)}
+.sh>div{max-height:88vh;overflow-y:auto}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
 const $=s=>document.querySelector(s);
+let emoSel='';
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=new Date(),T=iso(today);
@@ -184,7 +190,9 @@ const nz=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const K={};Object.entries({...EMO,...X}).forEach(([k,v])=>K[nz(k)]=v);
 const cp=(a,b)=>{let i=0;while(i<a.length&&i<b.length&&a[i]==b[i])i++;return i};
 function lookup(n){const f=nz(n.trim());if(K[f])return K[f];for(const w of f.split(/\s+/)){if(w.length<3)continue;for(const k in K){const c=cp(w,k);if(c>=3&&c>=Math.min(w.length,k.length)-1&&c>=Math.max(w.length,k.length)-2)return K[k]}}return''}
-const emo=n=>(S&&S.hist&&S.hist[n]&&S.hist[n].e)||lookup(n);
+const kn=n=>String(n).trim().toLowerCase();
+const emoOf=(n,e)=>{const o=S&&S.emo?S.emo[kn(n)]:undefined;if(o!==undefined)return o;return e||(S&&S.hist&&S.hist[n]&&S.hist[n].e)||lookup(n)};
+const emo=n=>emoOf(n);
 const ico=(e,n)=>e||`<span class="mg" style="background:hsl(${25+[...n].reduce((a,c)=>a+c.charCodeAt(0),0)%30} 28% 52%)">${esc(n.charAt(0).toUpperCase())}</span>`;
 const fh=x=>String(x).replace('.',',');
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),t=h+l-7*m+114;return new Date(y,Math.floor(t/31)-1,t%31+1)}
@@ -192,7 +200,7 @@ const HC={};function hol(y){if(HC[y])return HC[y];const m={},A=(mo,d,n)=>{m[iso(
 const bump=(n,e)=>{const h=S.hist[n]||(S.hist[n]={e:e||'',n:0,l:T});h.n++;h.l=T;if(e&&!h.e)h.e=e;(S.log=S.log||[]).push({n,e:e||h.e||'',d:T,w:WHO});if(S.log.length>400)S.log.shift()};
 function hseed(){const p=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return iso(d)},h={};[['Latte',12,2],['Pane',10,1],['Acqua',9,6],['Pasta',8,5],['Uova',7,9],['Yogurt',6,8],['Pomodori',6,3],['Mele',5,10],['Caffè',4,12],['Detersivo',3,20],['Carta igienica',3,15],['Olio',2,25]].forEach(([n,c,d])=>h[n]={e:lookup(n),n:c,l:p(d)});return h}
 function greet(n){const h=n.getHours(),g=h<5?'Buonanotte!':h<12?'Buongiorno!':h<18?'Buon pomeriggio!':h<22?'Buonasera!':'Buonanotte!',d=S.dl.filter(x=>x.d==iso(n));return g+(d.length?` <span class="gd">Oggi scade: ${d.map(x=>esc(x.n)).join(', ')}</span>`:'')}
-function sugg(q){const t=nz(q.trim()),pool={};Object.entries(S.hist).forEach(([n,h])=>pool[n]={n,e:h.e||lookup(n),s:h.n*(1+Math.min(14,Math.max(0,-left(h.l)))/14)});Object.values(CAT).flat().forEach(([e,n])=>{if(!pool[n])pool[n]={n,e,s:0}});
+function sugg(q){const t=nz(q.trim()),pool={};Object.entries(S.hist).forEach(([n,h])=>pool[n]={n,e:emoOf(n,h.e),s:h.n*(1+Math.min(14,Math.max(0,-left(h.l)))/14)});Object.values(CAT).flat().forEach(([e,n])=>{if(!pool[n])pool[n]={n,e:emoOf(n,e),s:0}});
 let l=Object.values(pool).filter(x=>!S.shop.some(i=>!i.d&&i.n==x.n));
 if(t)l=l.filter(x=>nz(x.n).includes(t)).sort((a,b)=>(nz(b.n).startsWith(t)-nz(a.n).startsWith(t))||b.s-a.s);else{if(mode=='tab')return'';l=l.filter(x=>x.s>0).sort((a,b)=>b.s-a.s)}
 l=l.slice(0,t?6:8);if(!l.length)return'';
@@ -202,7 +210,7 @@ const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';localSt
 let CFG={};try{CFG=JSON.parse(LS('fam-cfg')||'{}')||{}}catch(e){}
 let WHO=CFG.who||'',cfgOn=0,Q=0,online=navigator.onLine,sync=null,UN='',TT=0;
 const who=w=>w?`<span class="who" title="${esc(w)}">${esc(w.charAt(0).toUpperCase())}</span>`:'';
-const syTxt=()=>!CFG.url?'Non collegato':lastErr?(lastErr=='chiave errata'?'Chiave errata':'Errore script'):online?(sync?'Sincronizzato '+hm(sync):'Collegamento…'):'Offline'+(Q?', '+Q+' in coda':'');
+const syTxt=()=>!CFG.url?'Non collegato':lastErr?(lastErr.indexOf('chiave')>=0?'Chiave errata':'Errore script'):online?(sync?'Sincronizzato '+hm(sync):'Collegamento…'):'Offline'+(Q?', '+Q+' in coda':'');
 function toast(m,u){clearTimeout(TT);document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.innerHTML=m+(u?'<button class="btn" data-a="undo">Annulla</button>':'');document.body.appendChild(t);TT=setTimeout(()=>{t.remove();UN=''},6000)}
 function setup(){return `<p class="mu" style="margin:0 0 10px;font-size:.85em">Ciao ${esc(WHO)} · <button class="x" style="font-size:1em;text-decoration:underline" data-a="cfg">impostazioni</button></p>`}
 function ots(){const m={};Object.keys(S.oh).filter(k=>S.sh[k]=='o').sort().forEach(k=>{const p=k.slice(0,7);(m[p]=m[p]||{h:0,g:0}).h+=S.oh[k];m[p].g++});const e=Object.entries(m).reverse();return `<div class="card" style="margin-top:14px"><h2><i class="dot"></i>Straordinari</h2>`+(e.length?`<div class="lst">`+e.map(([p,x])=>`<div class="it" style="cursor:default"><span>${MN[+p.slice(5)-1]} ${p.slice(0,4)}</span><span class="mono" style="margin-left:auto">${fh(x.h)} h · ${x.g} giorni</span></div>`).join('')+`</div><p><button class="btn g" data-a="cpo">Copia riepilogo</button></p>`:'<p class="mu">Ancora nessuno straordinario.</p>')+'</div>'}
@@ -211,7 +219,7 @@ let CUR={i:'',t:null,f:null,u:null,v:null,vd:null,d:''};
 function cur(){if(CUR.t==null)return '';return `<div class="cw"><span class="ci">${CUR.i}</span><div><span class="ct mono">${CUR.t}°</span> ${CUR.d}<small class="mono">percepita ${CUR.f}° · umidità ${CUR.u}% · vento ${CUR.v} km/h</small></div></div>`}
 let wake=0,NS=false,FN=false;const isNight=()=>FN||(h=>h<6)(new Date().getHours());
 function night(){return `<div class="nt" data-a="wake"><div class="clock" id="nclk"></div><div class="mu" id="ndt"></div><div class="mu nm mono">${CUR.t!=null?CUR.i+' '+CUR.t+'° · ':''}alba ${hm(sun(plus(1),1))}</div></div>`}
-function arch(){const L=(S.log||[]).slice().reverse(),g={};L.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const ks=Object.keys(g).sort().reverse().slice(0,10),top=Object.entries(S.hist).sort((a,b)=>b[1].n-a[1].n).slice(0,8),chip=(e,n,x='')=>`<button class="sgc" data-a="sg" data-e="${esc(e||'')}" data-n="${esc(n)}">${ico(e,n)}<span>${esc(n)}</span>${x}</button>`;
+function arch(){const L=(S.log||[]).slice().reverse(),g={};L.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));const ks=Object.keys(g).sort().reverse().slice(0,10),top=Object.entries(S.hist).sort((a,b)=>b[1].n-a[1].n).slice(0,8),chip=(e,n,x='')=>`<button class="sgc" data-a="sg" data-e="${esc(emoOf(n,e)||'')}" data-n="${esc(n)}">${ico(emoOf(n,e),n)}<span>${esc(n)}</span>${x}</button>`;
 return `<details class="card"><summary>Archivio acquisti</summary><p class="mu sgt" style="margin:10px 0 6px">Più acquistati</p><div class="sgr">${top.map(([n,h])=>chip(h.e||lookup(n),n,`<span class="cnt">×${h.n}</span>`)).join('')}</div>`+ks.map(k=>{const d=dd(k);return `<p class="mu sgt" style="margin:12px 0 6px">${DN[dow(d)]} ${d.getDate()} ${MN[d.getMonth()].slice(0,3)}</p><div class="sgr">${g[k].map(x=>chip(x.e,x.n)).join('')}</div>`}).join('')+'</details>'}
 const RC=[['cielo','Cielo'],['fuel','Carburante'],['cons','Consumi'],['poll','Pollini'],['mare','Mare e vento'],['gas','Bombole gas']];
 const inSea=k=>{const m=new Date().getMonth();return k=='poll'?m>=2&&m<=5:k=='mare'?m>=4&&m<=8:true};
@@ -222,7 +230,7 @@ function moonSvg(p){const r=20,w=p>.5,q=w?1-p:p,k=Math.cos(2*Math.PI*q),rx=Math.
 function rcCielo(){const n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()),m=moon(+n),Ld=d=>Math.round((sun(d,0)-sun(d,1))/6e4),dl=Ld(n),df=dl-Ld(plus(-1)),ev=[[2,20,'Equinozio di primavera'],[5,21,'Solstizio d’estate'],[8,23,'Equinozio d’autunno'],[11,21,'Solstizio d’inverno']].map(([mo,d,t])=>{let x=new Date(n.getFullYear(),mo,d);if(x<t0)x=new Date(n.getFullYear()+1,mo,d);return[x,t]}).sort((a,b)=>a[0]-b[0])[0],k=Math.round((ev[0]-t0)/864e5);
 return `<div class="rw">${moonSvg(m.p)}<div><b>${m.n}</b> <span class="mu mono">${m.ill}%</span><div class="mu">Luce oggi ${Math.floor(dl/60)}h ${dl%60}m (${df>=0?'+':''}${df} min su ieri)</div><div class="mu">${ev[1]} tra circa ${k} giorni</div></div></div>`}
 const fmtD=s=>s&&s.length>=10?s.slice(8,10)+'/'+s.slice(5,7):'';
-function rcFuel(){const l=S.fuel||[];if(!l.length)return '<p class="mu">Aggiungi i distributori dal telefono, scheda Casa.</p>';const px=x=>{const f=EX.fuel&&EX.fuel[String(x.c)];return f?(f.s!=null?f.s:f.v):null},mn=Math.min(...l.map(px).filter(v=>v!=null)),d=EX.fuel&&Object.values(EX.fuel)[0];return '<div>'+l.map(x=>{const p=px(x);return `<div class="fr"><span>${esc(x.n)}</span><b class="mono ${p!=null&&p==mn?'up':''}">${p!=null?'€ '+p.toFixed(3).replace('.',','):'—'}</b></div>`}).join('')+'</div><p class="mu note">Benzina self. Dati del Ministero, estrazione del '+(d?fmtD(d.d):'giorno prima')+'.</p>'}
+function rcFuel(){const l=S.fuel||[];if(!l.length)return '<p class="mu">Aggiungi i distributori dal telefono, scheda Casa.</p>';const px=x=>{const f=EX.fuel&&EX.fuel[String(x.c)];return f&&f.s!=null?f.s:null},mn=Math.min(...l.map(px).filter(v=>v!=null)),d=EX.fuel&&Object.values(EX.fuel)[0];return '<div>'+l.map(x=>{const p=px(x);return `<div class="fr"><span>${esc(x.n)}</span><b class="mono ${p!=null&&p==mn?'up':''}">${p!=null?'€ '+p.toFixed(3).replace('.',','):'—'}</b></div>`}).join('')+'</div><p class="mu note">Benzina self. Dati del Ministero, estrazione del '+(d?fmtD(d.d):'giorno prima')+'.</p>'}
 let POL=[['Graminacee',null],['Olivo',null],['Betulla',null],['Artemisia',null]];
 function rcPoll(){const L=['assenti','bassi','medi','alti','molto alti'],lv=v=>v==null?-1:v<1?0:v<10?1:v<50?2:v<200?3:4;return (inSea('poll')?'':'<p class="alr" style="background:var(--soft);color:var(--mu)">Fuori stagione (marzo-giugno)</p>')+'<div>'+POL.map(([n,x])=>{const v=lv(x);return `<div class="fr"><span>${n}</span><span class="pb"><i class="${v>=3?'bad':v==2?'warn':'ok'}" style="width:${v<0?0:v*25+4}%"></i></span><span class="mu" style="min-width:4.5em">${v<0?'n.d.':L[v]}</span></div>`}).join('')+'</div><p class="mu note">Livelli indicativi dal modello europeo CAMS.</p>'}
 function rcMare(){const m=MAR,sea=h=>h<.1?'Calmo':h<.5?'Quasi calmo':h<1.25?'Poco mosso':h<2.5?'Mosso':h<4?'Molto mosso':'Agitato',dr=['N','NE','E','SE','S','SO','O','NO'];return (inSea('mare')?'':'<p class="alr" style="background:var(--soft);color:var(--mu)">Fuori stagione (maggio-settembre)</p>')+(m&&m.wave_height!=null?`<div class="rw"><span style="font-size:2.4em">🌊</span><div><b>${sea(m.wave_height)}</b> <span class="mu mono">onde ${fh(m.wave_height.toFixed(1))} m</span><div class="mu mono">vento ${CUR.v!=null?CUR.v+' km/h da '+dr[Math.round(CUR.vd/45)%8]:'n.d.'}${m.sea_surface_temperature!=null?' · acqua '+Math.round(m.sea_surface_temperature)+'°':''}</div></div></div>`:'<p class="mu">Dati del mare non disponibili per questo punto.</p>')}
@@ -246,8 +254,8 @@ function wxc(){if(!WX.length)return '<p class="mu">Caricamento del meteo…</p>'
 return `${alrt()}<div class="wtop"><span class="wi">${w[0]}</span><div><div class="mu">Domani, ${DN[dow(d1)]} ${d1.getDate()}</div><div class="wt">${w[2]}° <span>${w[3]}°</span></div><div>${w[1]}</div><div class="wm"><span>pioggia ${w[4]}%</span><span>alba ${hm(sun(d1,1))}</span><span>tramonto ${hm(sun(d1,0))}</span></div></div></div><div class="bands">`+BD[0].map((x,i)=>`<span><small>${FB[i]}</small>${x[0]} <b class="mono">${x[1]}°</b></span>`).join('')+`</div><div class="ws">`+WX.slice(1).map((x,i)=>{const d=plus(i+2);return `<div class="wd"><b>${DN[dow(d)]} ${d.getDate()}</b><span class="mono">${x[2]}° <span class="mu">${x[3]}°</span></span>`+BD[i+1].map((y,j)=>`<div class="fb"><small>${FB[j]}</small><span>${y[0]}</span><span class="mono">${y[1]}°</span></div>`).join('')+`<div class="rb"><i style="width:${x[4]}%"></i></div><span class="mu mono">${x[4]}%</span></div>`}).join('')+`</div><p class="mu note">Previsioni Open-Meteo per fasce: mattina, pomeriggio, sera.</p>`}
 const cap=n=>n.charAt(0).toUpperCase()+n.slice(1);
 const KEY='fam-app-v1';
-const SK=['shop','hist','log','meals','dl','sh','oh','kw','sup','gas','fuel'];
-const blank=()=>{const h={},d=new Date(today);d.setDate(d.getDate()-18);USU.forEach(([e,n])=>h[n]={e,n:6,l:iso(d)});return{shop:[],hist:h,log:[],meals:[0,1,2,3,4,5,6].map(()=>({l:'',c:''})),dl:[],sh:{},oh:{},kw:[],sup:'E.ON',gas:{cook:{m:'',last:null},stufa:{m:'',last:null}},fuel:[]}};
+const SK=['shop','hist','log','meals','dl','sh','oh','kw','sup','gas','fuel','emo'];
+const blank=()=>{const h={},d=new Date(today);d.setDate(d.getDate()-18);USU.forEach(([e,n])=>h[n]={e,n:6,l:iso(d)});return{shop:[],hist:h,log:[],meals:[0,1,2,3,4,5,6].map(()=>({l:'',c:''})),dl:[],sh:{},oh:{},emo:{},kw:[],sup:'E.ON',gas:{cook:{m:'',last:null},stufa:{m:'',last:null}},fuel:[]}};
 let S=null;try{S=JSON.parse(LS('fam-S'))}catch(e){}
 const B0=blank();if(!S||typeof S!='object')S=blank();SK.forEach(k=>{if(S[k]==null)S[k]=B0[k]});
 let VER={},BASE={},DIRTY={},EX={},busy=false,pt=0,lastErr='',tk=0,MAR=null,PICK=null,GEO=[],WX=[];
@@ -266,10 +274,11 @@ if(k=='shop'||k=='dl'||k=='fuel')return byId(m,r);
 if(k=='kw'){const o={};(r||[]).forEach(x=>o[x.m]=x);(m||[]).forEach(x=>o[x.m]=x);return Object.values(o)}
 if(k=='log'){const seen=new Set(),o=[];[...(r||[]),...(m||[])].forEach(x=>{const s=JSON.stringify(x);if(!seen.has(s)){seen.add(s);o.push(x)}});return o.slice(-400)}
 if(k=='hist'){const o={...r};Object.entries(m||{}).forEach(([n,h])=>{const q=o[n];o[n]=q?{e:h.e||q.e,n:Math.max(h.n,q.n),l:h.l>q.l?h.l:q.l}:h});return o}
-if(k=='sh'||k=='oh')return{...r,...m};
+if(k=='sh'||k=='oh'||k=='emo')return{...r,...m};
 return m}
 async function api(b){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);try{const r=await fetch(CFG.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...b,k:CFG.key}),signal:ac.signal});return await r.json()}finally{clearTimeout(t)}}
-async function sync_(){if(busy||!CFG.url||!CFG.key)return;busy=true;let chg=false;try{
+let again=false;
+async function sync_(){if(busy){again=true;return}if(!CFG.url||!CFG.key)return;busy=true;let chg=false;try{
 const ch=Object.keys(DIRTY).map(k=>({key:k,base:VER[k]||0,val:JSON.stringify(S[k])}));
 const r=await api({a:ch.length?'push':'pull',w:WHO,ch,have:VER});
 if(!r.ok){lastErr=r.err||'errore';return}
@@ -278,7 +287,7 @@ const cf=r.conflicts||{};
 Object.entries(cf).forEach(([k,c])=>{S[k]=mergeKey(k,S[k],JSON.parse(c.val));VER[k]=c.v;BASE[k]=c.val;chg=true});
 Object.entries(r.data||{}).forEach(([k,c])=>{if(cf[k])return;const sent=ch.find(x=>x.key==k);if(sent){VER[k]=c.v;BASE[k]=c.val}else if(!DIRTY[k]){S[k]=JSON.parse(c.val);VER[k]=c.v;BASE[k]=c.val;chg=true}});
 EX=r.ex||{};if(EX.etf)ETF={n:EX.etf.n||'',p:EX.etf.p,c:EX.etf.c,at:hm(new Date())};
-sync=new Date();recompute();persist();if(Q)sched()}catch(e){online=false}finally{busy=false;if(chg)softR()}}
+sync=new Date();recompute();persist();if(Q)sched()}catch(e){online=false}finally{busy=false;if(again){again=false;sched()}if(chg)softR()}}
 async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 function wmo(c,day){const n=day===0,t=[[0,n?'🌙':'☀️','Sereno'],[1,n?'🌙':'🌤️','Poco nuvoloso'],[2,'⛅','Parzialmente nuvoloso'],[3,'☁️','Coperto'],[45,'🌫️','Nebbia'],[48,'🌫️','Nebbia'],[51,'🌦️','Pioggerella'],[53,'🌦️','Pioggerella'],[55,'🌦️','Pioggerella'],[56,'🌧️','Pioggia gelata'],[57,'🌧️','Pioggia gelata'],[61,'🌧️','Pioggia debole'],[63,'🌧️','Pioggia'],[65,'🌧️','Pioggia forte'],[66,'🌧️','Pioggia gelata'],[67,'🌧️','Pioggia gelata'],[71,'🌨️','Neve'],[73,'🌨️','Neve'],[75,'❄️','Neve forte'],[77,'🌨️','Nevischio'],[80,'🌦️','Rovesci'],[81,'🌦️','Rovesci'],[82,'⛈️','Rovesci forti'],[85,'🌨️','Rovesci di neve'],[86,'🌨️','Rovesci di neve'],[95,'⛈️','Temporale'],[96,'⛈️','Temporale con grandine'],[99,'⛈️','Temporale con grandine']],x=t.find(y=>y[0]==c);return x?[x[1],x[2]]:['❔','—']}
 async function loadWx(){if(CFG.lat==null)return;try{
@@ -293,10 +302,10 @@ softR()}
 function wizard(){const c=CFG;return `<div class="ph" style="padding-top:20px"><h3>Collegamento</h3><div class="card"><label class="lab">Il tuo nome</label><input class="in" id="wn" value="${esc(c.who||'')}" placeholder="Il tuo nome"><label class="lab">Indirizzo dello script (finisce con /exec)</label><input class="in" id="wu" value="${esc(c.url||'')}" inputmode="url" autocapitalize="off" autocomplete="off"><label class="lab">Chiave di famiglia</label><input class="in" id="wk" type="password" value="${esc(c.key||'')}" autocomplete="off"><label class="lab">Città (per meteo, alba e tramonto)</label><div class="row"><input class="in" id="wc" value="${esc(c.city||'')}" placeholder="Cerca la città"><button class="btn g" data-a="geo">Cerca</button></div><div id="gr2" class="sgr">${c.city?`<p class="mu note" style="margin:0">Posizione attuale: ${esc(c.city)}</p>`:''}</div><label class="lab">Schermo</label><select class="in" id="wm"><option value="auto">Automatico</option><option value="tab">Tablet</option><option value="ph">Telefono</option></select><p id="wmsg" class="alr" style="display:none;margin-top:12px"></p><div class="row" style="margin-top:14px"><button class="btn" data-a="cfgs">Salva e collega</button>${c.url?'<button class="btn g" data-a="cfgx">Annulla</button>':''}</div></div></div>`}
 async function geoSearch(){const q=$('#wc').value.trim();if(!q)return;try{const r=await jget('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=5&language=it&countryCode=IT');GEO=r.results||[];$('#gr2').innerHTML=GEO.length?GEO.map((x,i)=>`<button class="sgc" data-a="geopick" data-i="${i}">${esc(x.name)}${x.admin1?', '+esc(x.admin1):''}</button>`).join(''):'<p class="mu note" style="margin:0">Nessun risultato.</p>'}catch(e){$('#gr2').innerHTML='<p class="mu note" style="margin:0">Ricerca non riuscita, riprova.</p>'}}
 function pickGeo(i){const g=GEO[i];if(!g)return;PICK={lat:g.latitude,lon:g.longitude,city:g.name+(g.admin1?', '+g.admin1:'')};$('#wc').value=PICK.city;$('#gr2').innerHTML='<p class="mu note" style="margin:0">Selezionata: '+esc(PICK.city)+'</p>'}
-async function saveCfg(){const g=id=>$(id).value.trim(),msg=t=>{const m=$('#wmsg');m.style.display='block';m.textContent=t},p=PICK||CFG,c={who:g('#wn'),url:g('#wu'),key:$('#wk').value,mode:$('#wm').value,lat:p.lat,lon:p.lon,city:p.city,mlat:CFG.mlat,mlon:CFG.mlon};
+async function saveCfg(){const g=id=>$(id).value.trim(),msg=t=>{const m=$('#wmsg');m.style.display='block';m.textContent=t},p=PICK||CFG,c={who:g('#wn'),url:g('#wu'),key:$('#wk').value.trim(),mode:$('#wm').value,lat:p.lat,lon:p.lon,city:p.city,mlat:CFG.mlat,mlon:CFG.mlon};
 if(!c.who||!c.url||!c.key)return msg('Compila nome, indirizzo e chiave.');if(c.lat==null)return msg('Cerca e scegli la città.');
 msg('Controllo il collegamento…');
-try{const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:c.key,a:'ping'})}).then(x=>x.json());if(!r.ok)return msg(r.err=='chiave errata'?'Chiave errata.':'Risposta non valida dallo script.')}catch(e){return msg('Impossibile raggiungere lo script: controlla l’indirizzo.')}
+try{const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:c.key,a:'ping'})}).then(x=>x.json());if(!r.ok)return msg(r.err=='chiave errata'?'Chiave errata: controlla di averla scritta come nello script (maiuscole e spazi).':r.err=='chiave non impostata'?'Nello script non c\u2019\u00e8 nessuna chiave: crea la propriet\u00e0 CHIAVE nelle Impostazioni progetto.':'Risposta non valida dallo script.')}catch(e){return msg('Impossibile raggiungere lo script: controlla l’indirizzo.')}
 if(c.url!==CFG.url){VER={};SK.forEach(k=>BASE[k]=JSON.stringify(B0[k]))}
 CFG=c;WHO=c.who;LAT=c.lat;LON=c.lon;LS('fam-cfg',JSON.stringify(c));cfgOn=0;PICK=null;lastErr='';mode=isTab()?'tab':'ph';recompute();persist();R();sync_();loadWx();loadExtra()}
 
@@ -317,7 +326,7 @@ return `<svg class="sv" viewBox="0 0 300 112" role="img" aria-label="Percorso de
 function wxCard(){const d1=plus(1),w=WX[0],rg=x=>`<div class="tr"><i style="left:${(x[3]-5)/20*100}%;width:${(x[2]-x[3])/20*100}%"></i></div>`;
 return `<div class="wtop"><span class="wi">${w[0]}</span><div><div class="mu">Domani, ${DN[dow(d1)]} ${d1.getDate()}</div><div class="wt">${w[2]}° <span>${w[3]}°</span></div><div>${w[1]}</div><div class="wm"><span>pioggia ${w[4]}%</span><span>alba ${hm(sun(d1,1))}</span><span>tramonto ${hm(sun(d1,0))}</span></div></div></div><div class="ws">`+WX.slice(1).map((x,i)=>{const d=plus(i+2);return `<div class="wd"><b>${DN[dow(d)]} ${d.getDate()}</b><span class="ic">${x[0]}</span><span class="mono">${x[2]}° <span class="mu">${x[3]}°</span></span>${rg(x)}<div class="rb"><i style="width:${x[4]}%"></i></div><span class="mu mono">${x[4]}%</span></div>`}).join('')+`</div><p class="mu note">Previsioni di esempio. Alba e tramonto calcolati per le coordinate impostate.</p>`}
 function add(e,n){const x=S.shop.find(i=>i.n.toLowerCase()==n.toLowerCase());if(x)x.d=0;else S.shop.push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),e,n,d:0,w:WHO})}
-const item=x=>`<button class="it ${x.d?'done':''}" data-a="tick" data-id="${esc(x.id)}"><span class="e">${ico(x.e,x.n)}</span>${esc(x.n)}${who(x.w)}</button>`;
+const item=x=>`<button class="it ${x.d?'done':''}" data-a="tick" data-id="${esc(x.id)}"><span class="e" data-a="emo" data-n="${esc(x.n)}" title="Cambia icona">${ico(emoOf(x.n,x.e),x.n)}</span>${esc(x.n)}${who(x.w)}</button>`;
 function shop(){const a=S.shop.filter(x=>!x.d),b=S.shop.filter(x=>x.d);
 return `<div class="row"><input class="in" id="nw" placeholder="Aggiungi un articolo" autocomplete="off"><button class="btn" data-a="addf">Aggiungi</button></div><div id="sg" class="sg">${sugg('')}</div><div class="sc">`
 +(a.length?`<div class="lst">${a.map(item).join('')}</div>`:'<p class="mu">Niente da comprare. Aggiungi il primo articolo.</p>')
@@ -337,14 +346,23 @@ function tablet(){const n=S.shop.filter(x=>!x.d).length;return `<div class="tb">
 <div class="col"><div class="card fx">${H('Meteo','6 giorni')}${wxc()}</div><div class="card fx">${H('Pasti della settimana')}${meals()}</div></div>
 <div class="col"><div class="card fx g">${H('Spesa',n+' da prendere')}${shop()}</div><div class="card fx">${H('Scadenze',S.dl.length+' attive')}${dls()}</div><div class="card fx sm" id="rot">${rotc()}</div></div></div>`}
 function phone(){let c='';
-if(tabN=='spesa'){c=`<h3>Lista della spesa</h3><div class="card" style="margin-bottom:16px">${shop()}</div>${arch()}`+Object.entries(CAT).map(([k,v])=>`<p class="mu" style="margin:10px 0 6px">${k}</p><div class="tg">`+v.map(([e,n])=>`<button class="tl ${S.shop.some(x=>x.n==n&&!x.d)?'on':''}" data-a="cat" data-e="${e}" data-n="${esc(n)}"><b>${e}</b>${esc(n)}</button>`).join('')+'</div>').join('')}
+if(tabN=='spesa'){c=`<h3>Lista della spesa</h3><p class="mu note" style="margin:-6px 0 8px">Tocca l'icona di un articolo per cambiarla.</p><div class="card" style="margin-bottom:16px">${shop()}</div>${arch()}`+Object.entries(CAT).map(([k,v])=>`<p class="mu" style="margin:10px 0 6px">${k}</p><div class="tg">`+v.map(([e,n])=>`<button class="tl ${S.shop.some(x=>x.n==n&&!x.d)?'on':''}" data-a="cat" data-e="${e}" data-n="${esc(n)}"><b>${ico(emoOf(n,e),n)}</b>${esc(n)}</button>`).join('')+'</div>').join('')}
 else if(tabN=='pasti'){const m=S.meals[ms];c=`<h3>Pasti</h3><div class="pl">`+DN.map((d,i)=>`<button class="${i==ms?'on':''}" data-a="ms" data-v="${i}">${d}</button>`).join('')+`</div><div class="card"><label class="lab">Pranzo</label><input class="in" data-meal="${ms}:l" value="${esc(m.l)}" placeholder="Cosa si mangia a pranzo?"><label class="lab">Cena</label><input class="in" data-meal="${ms}:c" value="${esc(m.c)}" placeholder="Cosa si mangia a cena?"></div>`}
 else if(tabN=='scad')c=`<h3>Scadenze</h3><div class="card">${dls()}</div>`;
 else if(tabN=='casa')c=casa2();
 else c=`<h3>Turni e riposi</h3><div class="card">${cal()}<p class="mu" style="margin:12px 0 0">Tocca un giorno per segnarlo.</p></div>${ots()}`;
 const T4=[['spesa','🛒','Spesa'],['pasti','🍝','Pasti'],['scad','⏰','Scadenze'],['turni','📅','Turni'],['casa','🏠','Casa']];
 return `<div class="ph">${setup()}${c}</div><nav class="tabs">`+T4.map(([k,i,l])=>`<button class="${tabN==k?'on':''}" data-a="tab" data-v="${k}"><b>${i}</b>${l}</button>`).join('')+'</nav>'}
-function sheet(){if(!sel)return'';const d=dd(sel),hn=hol(d.getFullYear())[sel],ds=S.dl.filter(x=>x.d==sel);return `<div class="sh" data-a="close"><div><h3>${DN[dow(d)]} ${d.getDate()} ${MN[d.getMonth()]}</h3>${hn?`<p class="hl">${esc(hn)}</p>`:''}${ds.map(x=>`<p class="mu" style="margin:0 0 6px">Scadenza: ${esc(x.n)}</p>`).join('')}<button class="btn" style="background:var(--rest)" data-a="set" data-v="r">Riposo</button><button class="btn" style="background:var(--fer)" data-a="set" data-v="f">Ferie</button><div class="ovt"><b>Straordinario</b><div class="st"><button class="btn g" data-a="ohm" aria-label="Meno">−</button><span class="mono">${fh(oh)} h</span><button class="btn g" data-a="ohp" aria-label="Più">+</button></div><button class="btn" style="background:var(--ot)" data-a="seto">Segna</button></div><button class="btn g" data-a="set" data-v="">Nessun segno</button></div></div>`}
+const EMOS={'Frutta e verdura':'🍎 🍏 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶️ 🌽 🥕 🧄 🧅 🥔 🍄 🥜 🌰'.split(' '),
+'Latte, uova e salumi':'🥛 🧀 🥚 🧈 🍦 🍳 🥓 🌭'.split(' '),
+'Carne e pesce':'🥩 🍗 🍖 🐟 🍤 🦐 🦑 🦞 🦀'.split(' '),
+'Pane e dolci':'🍞 🥖 🥐 🥨 🥯 🥞 🧇 🍪 🍰 🎂 🧁 🍩 🍫 🍬 🍯 🥣'.split(' '),
+'Piatti e dispensa':'🍝 🍚 🍕 🍔 🍟 🌮 🌯 🥙 🥗 🥫 🍲 🍜 🧂 🍶'.split(' '),
+'Bevande':'💧 🥤 🧃 ☕ 🍵 🍺 🍻 🍷 🥂 🍾 🧊'.split(' '),
+'Casa e pulizia':'🧻 🧼 🧽 🧴 🧺 🧹 🗑️ 🛍️ 🔋 💡 🕯️ 🧯 🧦 🌸'.split(' '),
+'Persona e altro':'🪒 🩹 💊 🌿 🐕 🐈 🦴 🛒 ⭐ ❤️ 🎁 📦'.split(' ')};
+function emoSheet(){const n=emoSel;return `<div class="sh" data-a="close"><div><h3 style="display:flex;align-items:center;gap:.5em">${ico(emoOf(n),n)} ${esc(n)}</h3><p class="mu note" style="margin:0 0 10px">Scegli l'icona: resta questa ogni volta che aggiungi l'articolo.</p><div class="row"><input class="in" id="emi" placeholder="Scrivi o incolla un'emoji" autocomplete="off"><button class="btn" data-a="emoin">Usa</button></div><div class="row"><button class="btn g" data-a="emoset" data-e="">Usa l'iniziale</button><button class="btn g" data-a="emoreset">Automatica</button></div>`+Object.entries(EMOS).map(([k,v])=>`<p class="mu sgt" style="margin:8px 0 4px">${k}</p><div class="egr">${v.map(e=>`<button class="eb" data-a="emoset" data-e="${e}">${e}</button>`).join('')}</div>`).join('')+'</div></div>'}
+function sheet(){if(emoSel)return emoSheet();if(!sel)return'';const d=dd(sel),hn=hol(d.getFullYear())[sel],ds=S.dl.filter(x=>x.d==sel);return `<div class="sh" data-a="close"><div><h3>${DN[dow(d)]} ${d.getDate()} ${MN[d.getMonth()]}</h3>${hn?`<p class="hl">${esc(hn)}</p>`:''}${ds.map(x=>`<p class="mu" style="margin:0 0 6px">Scadenza: ${esc(x.n)}</p>`).join('')}<button class="btn" style="background:var(--rest)" data-a="set" data-v="r">Riposo</button><button class="btn" style="background:var(--fer)" data-a="set" data-v="f">Ferie</button><div class="ovt"><b>Straordinario</b><div class="st"><button class="btn g" data-a="ohm" aria-label="Meno">−</button><span class="mono">${fh(oh)} h</span><button class="btn g" data-a="ohp" aria-label="Più">+</button></div><button class="btn" style="background:var(--ot)" data-a="seto">Segna</button></div><button class="btn g" data-a="set" data-v="">Nessun segno</button></div></div>`}
 function R(){NS=mode=='tab'&&isNight()&&Date.now()-wake>6e4;R0();if(NS){$('#app').insertAdjacentHTML('beforeend',night());clk()}}
 function R0(){if(!CFG.url||cfgOn){$('#app').innerHTML=wizard();const m=$('#wm');if(m)m.value=CFG.mode||'auto';return}$('#app').innerHTML=`<div class="bar"><span class="sy ${(online&&!lastErr)?'':'off'}" id="sy" data-a="sync" title="Sincronizza ora" style="cursor:pointer">${syTxt()}</span><button data-a="cfg" aria-label="Impostazioni">⚙</button></div>`+(mode=='tab'?tablet():phone())+sheet();clk()}
 function clk(){const n=new Date(),a=$('#clk'),b=$('#dt0'),g=$('#gr');if(g)g.innerHTML=greet(n);const nc=$('#nclk'),nd=$('#ndt');if(nc)nc.textContent=n.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});if(nd)nd.textContent=n.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});const sy=$('#sy');if(sy){sy.textContent=syTxt();sy.className='sy'+((online&&!lastErr)?'':' off')}if(a)a.innerHTML=n.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+'<small>'+String(n.getSeconds()).padStart(2,'0')+'</small>';if(b)b.textContent=n.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}
@@ -375,7 +393,11 @@ else if(a=='dlx')S.dl=S.dl.filter(i=>i.id!=v.id);
 else if(a=='nav')cm=new Date(cm.getFullYear(),cm.getMonth()+ +v.v,1);
 else if(a=='day'){sel=v.d;oh=S.sh[sel]=='o'?S.oh[sel]||2:2}
 else if(a=='set'){if(v.v)S.sh[sel]=v.v;else delete S.sh[sel];sel=null}
-else if(a=='ohm')oh=Math.max(.5,oh-.5);else if(a=='ohp')oh=Math.min(12,oh+.5);else if(a=='seto'){S.sh[sel]='o';S.oh[sel]=oh;sel=null}else if(a=='sg'){add(v.e,v.n);f=1}else if(a=='close'){if(e.target!==el)return;sel=null}
+else if(a=='ohm')oh=Math.max(.5,oh-.5);else if(a=='ohp')oh=Math.min(12,oh+.5);else if(a=='seto'){S.sh[sel]='o';S.oh[sel]=oh;sel=null}else if(a=='sg'){add(v.e,v.n);f=1}else if(a=='emo'){emoSel=v.n}
+else if(a=='emoset'){if(v.e!==undefined){S.emo[kn(emoSel)]=v.e;emoSel=''}}
+else if(a=='emoreset'){delete S.emo[kn(emoSel)];emoSel=''}
+else if(a=='emoin'){const t=($('#emi').value||'').trim();if(t){const g=(window.Intl&&Intl.Segmenter)?[...new Intl.Segmenter().segment(t)].map(x=>x.segment)[0]:[...t][0];S.emo[kn(emoSel)]=g;emoSel=''}}
+else if(a=='close'){if(e.target!==el)return;sel=null;emoSel=''}
 const ch=a!='undo'&&JSON.stringify(S)!==snap;if(ch){UN=snap}if(a=='undo')document.querySelectorAll('.toast').forEach(x=>x.remove());save();R();if(ch)toast('Modifica salvata',1);if(f){const i=$('#nw');if(i)i.focus()}});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='nw'){const b=document.querySelector('[data-a="addf"]');if(b)b.click()}});
 document.addEventListener('input',e=>{if(e.target.id=='nw'){const s=$('#sg');if(s)s.innerHTML=sugg(e.target.value)}});
